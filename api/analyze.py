@@ -1,63 +1,81 @@
-import os
 import json
+import os
+from pathlib import Path
+from typing import Literal
+
 from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from fastapi.responses import FileResponse, HTMLResponse
 from google import genai
 from google.genai import types
+from pydantic import BaseModel, Field
 
-app = FastAPI()
+BASE_DIR = Path(__file__).resolve().parent.parent
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+app = FastAPI(title="MinutesAI", version="0.1.0")
+
 
 class AnalyzeRequest(BaseModel):
-    text: str
-    mode: str = "meeting"  # "meeting" or "lecture"
+    text: str = Field(..., min_length=1)
+    mode: Literal["meeting", "lecture"] = "meeting"
+
 
 class ActionItem(BaseModel):
     task: str
-    owner: str
-    deadline: str
-    priority: str  # "High", "Medium", or "Low"
+    owner: str = "Unassigned"
+    deadline: str = "No deadline stated"
 
-class AnalysisOutput(BaseModel):
+
+class AnalyzeResponse(BaseModel):
     summary: list[str]
-    key_points: list[str]
+    decisions: list[str]
     action_items: list[ActionItem]
+
+
+@app.get("/", response_class=HTMLResponse)
+def serve_index():
+    index_path = BASE_DIR / "index.html"
+    if index_path.exists():
+        return FileResponse(index_path, media_type="text/html")
+    return HTMLResponse("<h1>MinutesAI API is running</h1><p>Visit /docs</p>")
+
+
+@app.get("/app.js")
+def serve_app_js():
+    js_path = BASE_DIR / "app.js"
+    if js_path.exists():
+        return FileResponse(js_path, media_type="application/javascript")
+    raise HTTPException(status_code=404, detail="app.js not found")
+
+
+@app.get("/style.css")
+def serve_style_css():
+    css_path = BASE_DIR / "style.css"
+    if css_path.exists():
+        return FileResponse(css_path, media_type="text/css")
+    raise HTTPException(status_code=404, detail="style.css not found")
+
 
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
 
-@app.post("/api/analyze")
-def analyze(req: AnalyzeRequest):
-    if len(req.text.strip()) < 20:
-        raise HTTPException(status_code=400, detail="Please enter at least 20 characters of text.")
 
+@app.post("/api/analyze", response_model=AnalyzeResponse)
+def analyze(req: AnalyzeRequest):
     api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
-        raise HTTPException(status_code=500, detail="GEMINI_API_KEY is not configured on the server.")
+        raise HTTPException(status_code=500, detail="GEMINI_API_KEY is not configured")
 
     client = genai.Client(api_key=api_key)
 
-    prompt = f"""
-You are an accurate assistant that analyzes rough {req.mode} transcripts or notes.
-
-Rules:
-1. "summary": Exactly 3 concise, clear bullet points.
-2. "key_points": Key decisions (if meeting) or key concepts (if lecture).
-3. "action_items": Every actionable task mentioned in the text.
-4. Honesty guardrail: If an owner is NOT explicitly named, set owner to "Unassigned". If a deadline is NOT explicitly stated, set deadline to "No deadline stated". Do NOT guess or invent dates.
-5. "priority": Must be one of "High", "Medium", or "Low".
-
-Transcript:
-{req.text}
-"""
+    prompt = (
+        f"Analyze this {req.mode} transcript. Return JSON with:\n"
+        "- summary: exactly 3 concise bullet strings\n"
+        "- decisions: list of key decisions (empty list if none)\n"
+        "- action_items: list of objects with {task, owner, deadline}. "
+        "If owner is missing, use 'Unassigned'. If deadline is missing, use 'No deadline stated'.\n\n"
+        f"Transcript:\n{req.text}"
+    )
 
     try:
         response = client.models.generate_content(
@@ -65,10 +83,28 @@ Transcript:
             contents=prompt,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
-                response_schema=AnalysisOutput,
-                temperature=0.2,
+                response_schema=AnalyzeResponse,
             ),
         )
-        return json.loads(response.text)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Gemini request failed: {exc}") from exc
+
+    try:
+        data = json.loads(response.text)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Invalid JSON returned by Gemini") from exc
+
+    items = [
+        ActionItem(
+            task=item.get("task", "").strip() or "Follow up",
+            owner=(item.get("owner") or "Unassigned").strip() or "Unassigned",
+            deadline=(item.get("deadline") or "No deadline stated").strip() or "No deadline stated",
+        )
+        for item in data.get("action_items", [])
+    ]
+
+    return AnalyzeResponse(
+        summary=data.get("summary", [])[:3],
+        decisions=data.get("decisions", []),
+        action_items=items,
+    )
