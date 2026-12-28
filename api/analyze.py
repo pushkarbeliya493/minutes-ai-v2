@@ -67,6 +67,7 @@ def analyze(req: AnalyzeRequest):
         raise HTTPException(status_code=500, detail="GEMINI_API_KEY is not configured")
 
     client = genai.Client(api_key=api_key)
+    model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
     prompt = (
         f"Analyze this {req.mode} transcript. Return JSON with:\n"
@@ -79,7 +80,7 @@ def analyze(req: AnalyzeRequest):
 
     try:
         response = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model=model,
             contents=prompt,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
