@@ -11,12 +11,17 @@ from pydantic import BaseModel, Field
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+DEFAULT_ACTIVE_MEMBERS = ["Divya", "Prithviraj"]
+DEFAULT_EXCLUDED_MEMBERS = ["Palak"]
+
 app = FastAPI(title="MinutesAI", version="0.1.0")
 
 
 class AnalyzeRequest(BaseModel):
     text: str = Field(..., min_length=1)
     mode: Literal["meeting", "lecture"] = "meeting"
+    active_members: list[str] = Field(default_factory=lambda: list(DEFAULT_ACTIVE_MEMBERS))
+    excluded_members: list[str] = Field(default_factory=lambda: list(DEFAULT_EXCLUDED_MEMBERS))
 
 
 class ActionItem(BaseModel):
@@ -69,12 +74,23 @@ def analyze(req: AnalyzeRequest):
     client = genai.Client(api_key=api_key)
     model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
+    active_list = [m.strip() for m in req.active_members if m.strip()]
+    excluded_lookup = {m.strip().lower() for m in req.excluded_members if m.strip()}
+    excluded_display = [m.strip() for m in req.excluded_members if m.strip()]
+
+    team_rule = (
+        f"Active team members: {', '.join(active_list) if active_list else 'None specified'}. "
+        f"Exception/excluded (not yet joined): {', '.join(excluded_display) if excluded_display else 'None'}. "
+        "Never assign action items to excluded members; use 'Unassigned' instead.\n"
+    )
+
     prompt = (
         f"Analyze this {req.mode} transcript. Return JSON with:\n"
         "- summary: exactly 3 concise bullet strings\n"
         "- decisions: list of key decisions (empty list if none)\n"
         "- action_items: list of objects with {task, owner, deadline}. "
-        "If owner is missing, use 'Unassigned'. If deadline is missing, use 'No deadline stated'.\n\n"
+        "If owner is missing, use 'Unassigned'. If deadline is missing, use 'No deadline stated'.\n"
+        f"{team_rule}\n"
         f"Transcript:\n{req.text}"
     )
 
@@ -95,14 +111,20 @@ def analyze(req: AnalyzeRequest):
     except Exception as exc:
         raise HTTPException(status_code=502, detail="Invalid JSON returned by Gemini") from exc
 
-    items = [
-        ActionItem(
-            task=item.get("task", "").strip() or "Follow up",
-            owner=(item.get("owner") or "Unassigned").strip() or "Unassigned",
-            deadline=(item.get("deadline") or "No deadline stated").strip() or "No deadline stated",
+    items: list[ActionItem] = []
+    for item in data.get("action_items", []):
+        raw_owner = (item.get("owner") or "Unassigned").strip() or "Unassigned"
+        if raw_owner.lower() in excluded_lookup:
+            raw_owner = "Unassigned"
+        raw_deadline = (item.get("deadline") or "No deadline stated").strip() or "No deadline stated"
+        raw_task = (item.get("task") or "").strip() or "Follow up"
+        items.append(
+            ActionItem(
+                task=raw_task,
+                owner=raw_owner,
+                deadline=raw_deadline,
+            )
         )
-        for item in data.get("action_items", [])
-    ]
 
     return AnalyzeResponse(
         summary=data.get("summary", [])[:3],
