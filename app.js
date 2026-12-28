@@ -53,6 +53,14 @@ function setStatus(message, isError = false) {
   statusEl.className = isError ? "status error" : "status";
 }
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 function escapeCsvCell(value) {
   const safe = String(value ?? "").replace(/"/g, '""');
   return `"${safe}"`;
@@ -90,12 +98,14 @@ function renderResults(data) {
   }));
 
   if (summaryListEl) {
-    summaryListEl.innerHTML = summary.map((line) => `<li>${line}</li>`).join("");
+    summaryListEl.innerHTML = summary
+      .map((line) => `<li>${escapeHtml(line)}</li>`)
+      .join("");
   }
 
   if (decisionsListEl) {
     decisionsListEl.innerHTML = decisions.length
-      ? decisions.map((line) => `<li>${line}</li>`).join("")
+      ? decisions.map((line) => `<li>${escapeHtml(line)}</li>`).join("")
       : "<li>No explicit decisions recorded.</li>";
   }
 
@@ -105,9 +115,9 @@ function renderResults(data) {
           .map(
             (item) => `
               <tr>
-                <td>${item.task}</td>
-                <td>${item.owner}</td>
-                <td>${item.deadline}</td>
+                <td>${escapeHtml(item.task)}</td>
+                <td>${escapeHtml(item.owner)}</td>
+                <td>${escapeHtml(item.deadline)}</td>
               </tr>
             `
           )

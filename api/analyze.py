@@ -14,6 +14,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_ACTIVE_MEMBERS = ["Divya", "Prithviraj"]
 DEFAULT_EXCLUDED_MEMBERS = ["Palak"]
 
+NO_CACHE_HEADERS = {
+    "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+}
+
 app = FastAPI(title="MinutesAI", version="0.1.0")
 
 
@@ -40,7 +44,7 @@ class AnalyzeResponse(BaseModel):
 def serve_index():
     index_path = BASE_DIR / "index.html"
     if index_path.exists():
-        return FileResponse(index_path, media_type="text/html")
+        return FileResponse(index_path, media_type="text/html", headers=NO_CACHE_HEADERS)
     return HTMLResponse("<h1>MinutesAI API is running</h1><p>Visit /docs</p>")
 
 
@@ -48,7 +52,7 @@ def serve_index():
 def serve_app_js():
     js_path = BASE_DIR / "app.js"
     if js_path.exists():
-        return FileResponse(js_path, media_type="application/javascript")
+        return FileResponse(js_path, media_type="application/javascript", headers=NO_CACHE_HEADERS)
     raise HTTPException(status_code=404, detail="app.js not found")
 
 
@@ -56,7 +60,7 @@ def serve_app_js():
 def serve_style_css():
     css_path = BASE_DIR / "style.css"
     if css_path.exists():
-        return FileResponse(css_path, media_type="text/css")
+        return FileResponse(css_path, media_type="text/css", headers=NO_CACHE_HEADERS)
     raise HTTPException(status_code=404, detail="style.css not found")
 
 
