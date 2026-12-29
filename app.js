@@ -15,7 +15,6 @@ const SAMPLE_LECTURE = [
 ].join(" ");
 
 const ACTIVE_MEMBERS = ["Pushkar Beliya", "Divya", "Prithviraj"];
-const EXCLUDED_MEMBERS = ["Palak"];
 
 const modeSelect = document.getElementById("mode");
 const transcriptInput = document.getElementById("transcript");
@@ -35,11 +34,7 @@ let latestActionItems = [];
 
 function normalizeOwner(owner) {
   const cleaned = (owner || "").trim();
-  if (!cleaned) return "Unassigned";
-  const isExcluded = EXCLUDED_MEMBERS.some(
-    (excluded) => excluded.toLowerCase() === cleaned.toLowerCase()
-  );
-  return isExcluded ? "Unassigned" : cleaned;
+  return cleaned || "Unassigned";
 }
 
 function normalizeDeadline(deadline) {
@@ -150,7 +145,6 @@ async function analyzeTranscript() {
         text,
         mode,
         active_members: ACTIVE_MEMBERS,
-        excluded_members: EXCLUDED_MEMBERS,
       }),
     });
 
