@@ -1,25 +1,7 @@
-# MinutesAI — Meeting & Lecture Summarizer
-
-Built for **UEC BuildFest 2027 (Phase 1)**.
-
-## Problem
-Students, coding clubs, and project teams lose important deadlines and decisions inside messy meeting notes and lecture transcripts.
-
-## Solution
-MinutesAI turns raw text into:
-- A concise **3-bullet summary**
-- **Key decisions** (Meeting mode) or **Key concepts** (Lecture mode)
-- A structured **Action Items table** (`Task | Owner | Deadline | Priority`)
-- One-click **CSV** and **.ics calendar** exports
-
-## Honesty Guardrail
-When an owner or deadline is missing from the transcript, the AI explicitly outputs `Unassigned` or `No deadline stated` instead of guessing.
-
-## Tech Stack
-- **Frontend:** HTML, CSS, JavaScript
-- **Backend:** FastAPI (Python Serverless Function on Vercel)
-- **AI Layer:** Google Gemini API (`gemini-2.5-flash`) with Pydantic Structured Outputs
-
-## Live Demo
-- MVP URL: *(paste your Vercel URL after Step 5)*
-- Video Demo: *(paste your YouTube URL after Step 6)*
+MinutesAIUEC BuildFest 2027 • AI/ML Track (Phase-1 MVP)Turn messy meeting notes or lecture transcripts into structured summaries, verified action items, and downloadable calendar files.Live MVP: https://minutes-ai-v2-9xo1.vercel.appRepository: minutes-ai-v2 (branch: main)Submission Deadline: January 3, 2027TeamPushkar Beliya — Backend API & DeploymentPrithviraj — Pitch Deck & DesignDivya — Research & Sample Lecture TranscriptsKey FeaturesDual Analysis Modes: Switch between Meeting Mode (syncs, decisions, owners) and Lecture Mode (study takeaways, assignment deadlines).Structured AI Output: Uses google-genai (gemini-3.5-flash-lite) with strict Pydantic schema validation to return:Exactly 3 concise summary bulletsKey decisions listAction items table (Task, Owner, Deadline)Deterministic Fallbacks: Automatically flags missing owners as Unassigned and missing deadlines as No deadline stated.One-Click Exports: Download action items directly in the browser as CSV (.csv) or iCalendar (.ics).Built-in Demo Presets: Instant Sample Meeting and Sample Lecture loaders for rapid testing and demos.Tech StackLayerTechnologyBackend APIFastAPI, Pydantic v2AI Modelgoogle-genai (gemini-3.5-flash-lite, configurable via GEMINI_MODEL)FrontendHTML5, CSS3 (cache-busted ?v=3), Vanilla JavaScriptDeploymentVercel Serverless Python Runtime & GitHubAPI EndpointsGET / — Serves the web application (index.html) with no-cache headers.GET /api/health — Health check endpoint ({"status": "ok"}).POST /api/analyze — Accepts { text, mode, active_members } and returns validated structured JSON (summary, decisions, action_items).Local SetupClone the repository:git clone https://github.com/<your-username>/minutes-ai-v2.git
+cd minutes-ai-v2
+Install dependencies:pip install -r requirements.txt
+Set environment variables:export GEMINI_API_KEY="your_gemini_api_key"
+export GEMINI_MODEL="gemini-3.5-flash-lite" # Optional default
+Run the FastAPI server:uvicorn api.analyze:app --reload
+Open http://127.0.0.1:8000 in your browser.Phase-2 RoadmapAudio/video file uploads (MP3/WAV)Automated speaker diarizationInline editing of task owners and deadlines before exportSaved team workspace presetsBuilt for UEC BuildFest 2027, organized by the Department of CSE, UEC.
