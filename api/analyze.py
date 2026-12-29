@@ -11,8 +11,7 @@ from pydantic import BaseModel, Field
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-DEFAULT_ACTIVE_MEMBERS = ["Divya", "Prithviraj"]
-DEFAULT_EXCLUDED_MEMBERS = ["Palak"]
+DEFAULT_ACTIVE_MEMBERS = ["Pushkar Beliya", "Divya", "Prithviraj"]
 
 NO_CACHE_HEADERS = {
     "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
@@ -25,7 +24,6 @@ class AnalyzeRequest(BaseModel):
     text: str = Field(..., min_length=1)
     mode: Literal["meeting", "lecture"] = "meeting"
     active_members: list[str] = Field(default_factory=lambda: list(DEFAULT_ACTIVE_MEMBERS))
-    excluded_members: list[str] = Field(default_factory=lambda: list(DEFAULT_EXCLUDED_MEMBERS))
 
 
 class ActionItem(BaseModel):
@@ -79,13 +77,9 @@ def analyze(req: AnalyzeRequest):
     model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
     active_list = [m.strip() for m in req.active_members if m.strip()]
-    excluded_lookup = {m.strip().lower() for m in req.excluded_members if m.strip()}
-    excluded_display = [m.strip() for m in req.excluded_members if m.strip()]
 
     team_rule = (
-        f"Active team members: {', '.join(active_list) if active_list else 'None specified'}. "
-        f"Exception/excluded (not yet joined): {', '.join(excluded_display) if excluded_display else 'None'}. "
-        "Never assign action items to excluded members; use 'Unassigned' instead.\n"
+        f"Active team members: {', '.join(active_list) if active_list else 'None specified'}.\n"
     )
 
     prompt = (
@@ -118,8 +112,6 @@ def analyze(req: AnalyzeRequest):
     items: list[ActionItem] = []
     for item in data.get("action_items", []):
         raw_owner = (item.get("owner") or "Unassigned").strip() or "Unassigned"
-        if raw_owner.lower() in excluded_lookup:
-            raw_owner = "Unassigned"
         raw_deadline = (item.get("deadline") or "No deadline stated").strip() or "No deadline stated"
         raw_task = (item.get("task") or "").strip() or "Follow up"
         items.append(
