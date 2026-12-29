@@ -1,8 +1,8 @@
 const SAMPLE_MEETING = [
   "Team sync for UEC BuildFest 2027.",
-  "Divya will finish the FastAPI endpoint by December 30.",
+  "Pushkar Beliya will finish the FastAPI endpoint by December 30.",
   "Prithviraj needs to design the Phase-1 pitch deck slides by January 1.",
-  "Palak (not yet joined) was mentioned for collecting sample lecture transcripts, no exact deadline yet.",
+  "Divya is collecting sample lecture transcripts, no exact deadline yet.",
   "We decided to deploy on Vercel for free hosting and keep speaker diarization for Phase 2.",
   "Someone should record the 90-second YouTube demo video by January 2."
 ].join(" ");
@@ -14,7 +14,7 @@ const SAMPLE_LECTURE = [
   "Everyone should review the Nernst equation before the next lab."
 ].join(" ");
 
-const ACTIVE_MEMBERS = ["Divya", "Prithviraj"];
+const ACTIVE_MEMBERS = ["Pushkar Beliya", "Divya", "Prithviraj"];
 const EXCLUDED_MEMBERS = ["Palak"];
 
 const modeSelect = document.getElementById("mode");
